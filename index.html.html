@@ -1,0 +1,2214 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TECH CLEAN 3D — Ensamblado y Mantenimiento de PC</title>
+<style>
+ :root {
+ --lime: #38f89e;
+ --dark: #071921;
+ --panel: rgba(9, 28, 38, 0.9);
+ --orange: #ffb84d;
+ --cyan: #00e5ff;
+ --pink: #ff4d6d;
+ --gold: #ffd700;
+ --cosmic: #e040fb;
+ --cosmic-cyan: #00f5d4;
+ --omega: #ffffff;
+ }
+ * { box-sizing: border-box; user-select: none; }
+ body {
+ margin: 0;
+ overflow: hidden;
+ background: #071921;
+ font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+ color: #e6fff7;
+ }
+ #game-container {
+ position: fixed;
+ inset: 0;
+ }
+ /* HUD Superior */
+ .hud-top {
+ position: fixed;
+ top: 14px;
+ left: 14px;
+ right: 14px;
+ display: flex;
+ justify-content: space-between;
+ align-items: center;
+ flex-wrap: wrap;
+ gap: 10px;
+ pointer-events: none;
+ z-index: 2;
+ }
+ .hud-group {
+ display: flex;
+ gap: 8px;
+ flex-wrap: wrap;
+ }
+ .stat {
+ background: var(--panel);
+ backdrop-filter: blur(6px);
+ border: 1px solid rgba(56, 248, 158, 0.35);
+ border-radius: 12px;
+ padding: 8px 14px;
+ font-weight: 800;
+ font-size: 13.5px;
+ box-shadow: 0 4px 15px rgba(0,0,0,0.45);
+ }
+ .stat b { color: var(--lime); }
+ .stat.danger b { color: #ff6b6b; }
+ .stat.hell-mode {
+ background: rgba(58, 10, 22, 0.92);
+ border-color: #ff2a55;
+ box-shadow: 0 0 18px rgba(255, 42, 85, 0.55);
+ }
+ .stat.hell-mode b { color: #ff9f1c; }
+ .stat.god-mode {
+ background: linear-gradient(135deg, rgba(36, 0, 70, 0.94), rgba(90, 56, 0, 0.94));
+ border-color: #ffd700;
+ box-shadow: 0 0 22px rgba(255, 215, 0, 0.75), 0 0 14px rgba(0, 245, 212, 0.5);
+ }
+ .stat.god-mode b { color: #ffd700; text-shadow: 0 0 8px rgba(255, 215, 0, 0.8); }
+
+ /* Destello de pantalla al disparar Génesis Silicio */
+ #omegaFlash {
+ position: fixed;
+ inset: 0;
+ background: radial-gradient(circle, rgba(255,255,255,0.92) 0%, rgba(255,215,0,0.65) 45%, rgba(0,245,212,0.4) 80%, transparent 100%);
+ pointer-events: none;
+ opacity: 0;
+ transition: opacity 0.35s ease-out;
+ z-index: 5;
+ }
+
+ /* Barra de Jefe */
+ #bossHud {
+ position: fixed;
+ top: 62px;
+ left: 50%;
+ transform: translateX(-50%);
+ width: min(520px, 92vw);
+ background: rgba(25, 10, 18, 0.92);
+ border: 2px solid #ff4d6d;
+ border-radius: 14px;
+ padding: 8px 14px;
+ text-align: center;
+ box-shadow: 0 8px 25px rgba(255, 0, 50, 0.4);
+ z-index: 3;
+ pointer-events: none;
+ }
+ #bossHud .boss-title {
+ font-weight: 900;
+ font-size: 13px;
+ color: #ff758f;
+ letter-spacing: 1px;
+ margin-bottom: 5px;
+ }
+ .boss-bar-bg {
+ width: 100%;
+ height: 14px;
+ background: #2b0912;
+ border-radius: 99px;
+ overflow: hidden;
+ border: 1px solid #ff4d6d66;
+ }
+ #bossBarFill {
+ width: 100%;
+ height: 100%;
+ background: linear-gradient(90deg, #ff4d6d, #ffb703);
+ transition: width 0.15s;
+ }
+
+ /* Mira central */
+ #crosshair {
+ position: fixed;
+ top: 50%;
+ left: 50%;
+ width: 22px;
+ height: 22px;
+ transform: translate(-50%, -50%);
+ pointer-events: none;
+ z-index: 2;
+ }
+ #crosshair::before, #crosshair::after {
+ content: '';
+ position: absolute;
+ background: var(--lime);
+ border-radius: 2px;
+ }
+ #crosshair::before { top: 10px; left: 0; width: 22px; height: 2px; }
+ #crosshair::after { top: 0; left: 10px; width: 2px; height: 22px; }
+
+ /* Barra de armas inferior */
+ .weapons-bar {
+ position: fixed;
+ bottom: 12px;
+ left: 50%;
+ transform: translateX(-50%);
+ display: flex;
+ gap: 6px;
+ z-index: 2;
+ pointer-events: none;
+ flex-wrap: wrap;
+ justify-content: center;
+ width: min(1080px, 99vw);
+ }
+ .weapon-slot {
+ background: var(--panel);
+ border: 2px solid rgba(255,255,255,0.15);
+ border-radius: 14px;
+ padding: 6px 8px;
+ min-width: 118px;
+ text-align: center;
+ transition: transform 0.15s, border-color 0.15s, background 0.15s, opacity 0.2s, box-shadow 0.2s;
+ }
+ .weapon-slot.locked {
+ opacity: 0.42;
+ filter: grayscale(0.8);
+ }
+ .weapon-slot.active {
+ border-color: var(--lime);
+ background: rgba(16, 98, 78, 0.94);
+ transform: translateY(-6px);
+ box-shadow: 0 8px 20px rgba(56, 248, 158, 0.3);
+ }
+ .weapon-slot.legendary.active {
+ border-color: var(--gold);
+ background: rgba(110, 72, 14, 0.94);
+ box-shadow: 0 8px 24px rgba(255, 215, 0, 0.45);
+ }
+ .weapon-slot.mythic {
+ border-color: rgba(224, 64, 251, 0.45);
+ }
+ .weapon-slot.mythic.active {
+ border-color: var(--cosmic-cyan);
+ background: linear-gradient(135deg, rgba(64, 14, 96, 0.96), rgba(10, 68, 82, 0.96));
+ box-shadow: 0 8px 28px rgba(224, 64, 251, 0.65), 0 0 14px rgba(0, 245, 212, 0.5);
+ }
+ .weapon-slot.omega {
+ border-color: rgba(255, 255, 255, 0.45);
+ }
+ .weapon-slot.omega.active {
+ border-color: #ffffff;
+ background: linear-gradient(135deg, rgba(130, 24, 54, 0.96), rgba(145, 98, 12, 0.96), rgba(16, 110, 115, 0.96));
+ box-shadow: 0 0 26px rgba(255, 255, 255, 0.85), 0 0 40px rgba(255, 215, 0, 0.65);
+ }
+ .weapon-key {
+ font-size: 10px;
+ font-weight: 900;
+ color: var(--lime);
+ opacity: 0.95;
+ }
+ .weapon-slot.legendary .weapon-key { color: var(--gold); }
+ .weapon-slot.mythic .weapon-key { color: var(--cosmic-cyan); }
+ .weapon-slot.omega .weapon-key { color: #ffffff; text-shadow: 0 0 6px #ffd700; }
+ .weapon-name {
+ font-size: 12px;
+ font-weight: 800;
+ margin: 2px 0;
+ }
+ .weapon-dmg {
+ font-size: 10px;
+ color: #cde8e0;
+ margin-bottom: 2px;
+ }
+ .weapon-ammo {
+ font-size: 11px;
+ font-weight: 900;
+ color: #fff;
+ }
+
+ /* Notificaciones flotantes */
+ #toast {
+ position: fixed;
+ top: 115px;
+ left: 50%;
+ transform: translateX(-50%);
+ background: rgba(56, 248, 158, 0.96);
+ color: #071921;
+ font-weight: 900;
+ padding: 9px 20px;
+ border-radius: 99px;
+ font-size: 14px;
+ opacity: 0;
+ transition: opacity 0.25s;
+ pointer-events: none;
+ z-index: 4;
+ box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+ text-align: center;
+ }
+
+ /* Overlays (Inicio, Pausa, Fin) */
+ .overlay {
+ position: fixed;
+ inset: 0;
+ background: rgba(5, 16, 22, 0.88);
+ backdrop-filter: blur(8px);
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ padding: 18px;
+ z-index: 10;
+ }
+ .panel {
+ width: min(590px, 100%);
+ background: #0e2a36;
+ border: 1px solid rgba(56, 248, 158, 0.55);
+ border-radius: 22px;
+ padding: 26px;
+ text-align: center;
+ box-shadow: 0 20px 70px rgba(0,0,0,0.7);
+ }
+ .panel h1 {
+ font-size: clamp(24px, 4.5vw, 36px);
+ margin: 6px 0 12px;
+ color: var(--lime);
+ }
+ .panel p {
+ color: #d9f2ec;
+ line-height: 1.5;
+ font-size: 14px;
+ }
+ .controls-grid {
+ display: grid;
+ grid-template-columns: 1fr 1fr;
+ gap: 8px;
+ background: #071921;
+ padding: 14px;
+ border-radius: 14px;
+ margin: 14px 0;
+ text-align: left;
+ font-size: 13px;
+ }
+ .controls-grid b { color: var(--lime); }
+ button {
+ border: 0;
+ border-radius: 13px;
+ padding: 14px 26px;
+ font-weight: 900;
+ font-size: 15px;
+ cursor: pointer;
+ background: var(--lime);
+ color: #071921;
+ box-shadow: 0 4px 0 #1f9e64;
+ transition: transform 0.08s;
+ margin: 6px 4px 0;
+ }
+ button:active { transform: translateY(3px); box-shadow: 0 1px 0 #1f9e64; }
+ button.hell-btn {
+ background: linear-gradient(135deg, #ff2a55, #ff9f1c);
+ color: #fff;
+ box-shadow: 0 4px 0 #7a0c23;
+ }
+ button.god-btn {
+ background: linear-gradient(135deg, #5a189a, #ffd700);
+ color: #fff;
+ text-shadow: 0 1px 3px rgba(0,0,0,0.7);
+ box-shadow: 0 4px 0 #3c096c;
+ }
+ .hidden { display: none !important; }
+ .quote { font-size: 17px; font-weight: 800; color: var(--lime); margin: 14px 0 8px; }
+</style>
+</head>
+<body>
+
+<div id="game-container"></div>
+<div id="omegaFlash"></div>
+<div id="crosshair"></div>
+<div id="toast">¡Herramienta desbloqueada!</div>
+
+<div class="hud-top">
+ <div class="hud-group">
+ <div class="stat" id="worldBadge"> MUNDO: <b>LABORATORIO BASE</b></div>
+ <div class="stat">⭐ Puntos: <b id="score">0</b></div>
+ <div class="stat"> Nivel: <b id="level">1 / 30</b></div>
+ <div class="stat">⏱ Respawn: <b id="respawnRate">10s</b></div>
+ </div>
+ <div class="hud-group">
+ <div class="stat"> E-Waste Reciclado: <b id="trash">0</b></div>
+ <div class="stat" id="pollutionBox"> E-Waste en placa: <b id="groundTrash">0 / 22</b></div>
+ <div class="stat"> Vidas: <b id="lives">5</b></div>
+ </div>
+</div>
+
+<div id="bossHud" class="hidden">
+ <div class="boss-title" id="bossTitle"> JEFE NIVEL 10: CORTOCIRCUITO ALFA (<span id="bossHpText">1,500 / 1,500</span>)</div>
+ <div class="boss-bar-bg"><div id="bossBarFill"></div></div>
+</div>
+
+<div class="weapons-bar" id="weaponsBar">
+ <div class="weapon-slot active" id="slot-0">
+ <div class="weapon-key">[1] PRINCIPAL</div>
+ <div class="weapon-name"> Soldador Pulso</div>
+ <div class="weapon-dmg">Daño: 35</div>
+ <div class="weapon-ammo" id="ammo-0">∞ Infinita</div>
+ </div>
+ <div class="weapon-slot locked" id="slot-1">
+ <div class="weapon-key">[2] PROB. 50%</div>
+ <div class="weapon-name"> Soplador Aire</div>
+ <div class="weapon-dmg">Daño: 55 (Área)</div>
+ <div class="weapon-ammo" id="ammo-1"> Bloqueada</div>
+ </div>
+ <div class="weapon-slot locked" id="slot-2">
+ <div class="weapon-key">[3] PROB. 25%</div>
+ <div class="weapon-name"> Láser Óptico</div>
+ <div class="weapon-dmg">Daño: 75 (Perfora)</div>
+ <div class="weapon-ammo" id="ammo-2"> Bloqueada</div>
+ </div>
+ <div class="weapon-slot locked" id="slot-3">
+ <div class="weapon-key">[4] PROB. 12.5%</div>
+ <div class="weapon-name"> Pulso EMP</div>
+ <div class="weapon-dmg">Daño: 100 (Explosión)</div>
+ <div class="weapon-ammo" id="ammo-3"> Bloqueada</div>
+ </div>
+ <div class="weapon-slot legendary locked" id="slot-4">
+ <div class="weapon-key">[5] PROB. 0.5%</div>
+ <div class="weapon-name"> Overclock Nova</div>
+ <div class="weapon-dmg">Daño: 350 (Todo el mapa)</div>
+ <div class="weapon-ammo" id="ammo-4"> Clasificada</div>
+ </div>
+ <div class="weapon-slot mythic locked" id="slot-5">
+ <div class="weapon-key">[6] ???</div>
+ <div class="weapon-name"> Singularidad Cuántica</div>
+ <div class="weapon-dmg">Daño: 900 (Todo el mapa)</div>
+ <div class="weapon-ammo" id="ammo-5"> Clasificada</div>
+ </div>
+ <div class="weapon-slot omega locked" id="slot-6">
+ <div class="weapon-key">[7] ???</div>
+ <div class="weapon-name"> Génesis Silicio</div>
+ <div class="weapon-dmg">Daño: 1,000,000 (Todo el mapa)</div>
+ <div class="weapon-ammo" id="ammo-6"> Clasificada</div>
+ </div>
+</div>
+
+<div class="overlay" id="startScreen">
+ <div class="panel">
+ <div style="font-size:44px"></div>
+ <h1>TECH CLEAN 3D — Misión Hardware</h1>
+ <p>Protege la placa base de los <b>Saboteadores de Hardware</b> que arrojan componentes electrónicos dañados. Recolecta y recicla el <b>e-waste</b> antes de que colapse el sistema.</p>
+ <div class="controls-grid">
+ <div><b>W A S D / Flechas:</b> Moverse</div>
+ <div><b>Ratón / Q-E:</b> Girar cámara</div>
+ <div><b>Clic / Espacio:</b> Disparar</div>
+ <div><b>Teclas 1 - 7 / Rueda:</b> Herramientas</div>
+ </div>
+ <p style="font-size:13px; color:#38f89e;"> Al neutralizar saboteadores: 50% Soplador Aire · 25% Láser Óptico · 12.5% Pulso EMP · 0.5% Overclock Nova.</p>
+ <div>
+ <button id="startBtn">▶ INICIAR LABORATORIO BASE</button>
+ <button id="startHellBtn" class="hell-btn hidden"> INFIERNO OVERCLOCK</button>
+ <button id="startGodBtn" class="god-btn hidden"> MODO DIOS SILICIO</button>
+ </div>
+ </div>
+</div>
+
+<div class="overlay hidden" id="pauseScreen">
+ <div class="panel">
+ <h1>SISTEMA EN PAUSA</h1>
+ <p id="pauseWorldInfo">Modo actual: Laboratorio Base (Niv. 1 - 30)</p>
+ <button id="resumeBtn">▶ CONTINUAR</button>
+ <button id="pauseHellBtn" class="hell-btn hidden"> INFIERNO OVERCLOCK</button>
+ <button id="pauseGodBtn" class="god-btn hidden"> MODO DIOS SILICIO</button>
+ </div>
+</div>
+
+<div class="overlay hidden" id="endScreen">
+ <div class="panel">
+ <div style="font-size:50px" id="endIcon"></div>
+ <h1 id="endTitle">¡Sobrecarga de E-Waste en la Placa!</h1>
+ <p>Puntuación final: <b id="finalScore">0</b> · E-Waste reciclado: <b id="finalTrash">0</b> · Nivel alcanzado: <b id="finalLevel">1</b></p>
+ <div class="quote" id="ecoQuote"></div>
+ <p id="ecoTip"></p>
+ <button id="againBtn">VOLVER A JUGAR</button>
+ <button id="endHellBtn" class="hell-btn hidden"> REINTENTAR EN INFIERNO</button>
+ <button id="endGodBtn" class="god-btn hidden"> REINTENTAR EN MODO DIOS</button>
+ </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+ const $ = id => document.getElementById(id);
+
+ // Consejos ecológicos especializados en Ensamblado y Mantenimiento de PC
+ const hardwareQuotes = [
+ ["", "El mantenimiento preventivo alarga la vida útil del hardware.", "Limpiar periódicamente disipadores y ventiladores con aire comprimido evita el sobrecalentamiento y reduce la generación prematura de chatarra electrónica."],
+ ["", "Las baterías CMOS y de litio requieren disposición especial.", "Nunca arrojes pilas CR2032 ni baterías hinchadas a la basura común; contienen litio y metales pesados que contaminan el suelo y el agua."],
+ ["", "Una placa base dañada es una mina urbana de recursos.", "Las tarjetas madre y módulos RAM contienen oro, cobre, plata y estaño recuperables, pero también plomo y mercurio que deben tratarse en centros de acopio RAEE."],
+ ["", "Reutilizar y actualizar piezas reduce la huella de carbono.", "Antes de desechar una PC completa, evalúa rescatar fuentes de poder funcionales, unidades SSD, gabinetes o memorias RAM para darles una segunda vida."],
+ ["", "Renovar la pasta térmica salva procesadores y tarjetas gráficas.", "Un buen mantenimiento térmico evita fallos críticos por temperatura, disminuyendo la demanda de fabricación de nuevos circuitos integrados."]
+ ];
+
+ // Parámetros globales y modos de mundo ('normal' | 'hell' | 'god')
+ const MAP_LIMIT = 46;
+ let running = false, paused = false;
+ let score = 0, lives = 5, trashCollected = 0, level = 1;
+ let fireCooldown = 0, littererTimer = 0, ammoBoxTimer = 0;
+
+ let currentWorld = 'normal';
+ let hellUnlocked = false;
+ let godUnlocked = false;
+
+ function getMaxLevel() {
+ return currentWorld === 'normal' ? 30 : 50;
+ }
+
+ function getMaxGroundTrash() {
+ if (currentWorld === 'god') return 10;
+ if (currentWorld === 'hell') return 15;
+ return 22;
+ }
+
+ // Tiempo dinámico de reaparición de los saboteadores según mundo y nivel
+ function getCurrentRespawnMs() {
+ if (currentWorld === 'god') {
+ return 500; // 0.5 segundos constantes en Modo Dios
+ }
+ if (currentWorld === 'hell') {
+ if (level >= 41) return 1000;
+ if (level >= 31) return 1500;
+ if (level >= 21) return 2000;
+ return 3000;
+ }
+ if (level >= 20) return 2000;
+ if (level >= 10) return 5000;
+ return 10000;
+ }
+
+ // Vida máxima de los saboteadores escalada por mundo y nivel
+ function getLittererMaxHp() {
+ if (currentWorld === 'god') {
+ if (level >= 41) return 8000;
+ if (level >= 31) return 6000;
+ if (level >= 21) return 4500;
+ if (level >= 11) return 3500;
+ return 2500; // 10x más difícil desde el nivel 1
+ }
+ if (currentWorld === 'hell') {
+ if (level >= 41) return 2500;
+ if (level >= 31) return 1200;
+ if (level >= 21) return 600;
+ return 300;
+ }
+ if (level >= 20) return 180;
+ if (level >= 10) return 140;
+ return 100;
+ }
+
+ // 7 Armas / Herramientas
+ const weapons = [
+ { name: "Soldador Pulso", damage: 35, ammo: Infinity, maxAmmo: Infinity, unlocked: true, cooldown: 9, color: 0x38f89e, speed: 1.5, radius: 2.2 },
+ { name: "Soplador Aire", damage: 55, ammo: 0, maxAmmo: 30, unlocked: false, cooldown: 20, color: 0x00e5ff, speed: 1.2, radius: 7.0 },
+ { name: "Láser Óptico", damage: 75, ammo: 0, maxAmmo: 25, unlocked: false, cooldown: 16, color: 0x00ff88, speed: 2.5, radius: 2.5, piercing: true },
+ { name: "Pulso EMP", damage: 100, ammo: 0, maxAmmo: 20, unlocked: false, cooldown: 30, color: 0xffb84d, speed: 0.9, radius: 10.5, explosive: true },
+ { name: "Overclock Nova", damage: 350, ammo: Infinity, maxAmmo: Infinity, unlocked: false, cooldown: 36, color: 0xffd700, speed: 1.8, radius: 130, fullMap: true },
+ { name: "Singularidad Cuántica", damage: 900, ammo: Infinity, maxAmmo: Infinity, unlocked: false, cooldown: 28, color: 0xe040fb, speed: 2.0, radius: 150, singularity: true },
+ { name: "Génesis Silicio", damage: 1000000, ammo: Infinity, maxAmmo: Infinity, unlocked: false, cooldown: 24, color: 0xffffff, speed: 2.5, radius: 200, omega: true }
+ ];
+ let currentWeapon = 0;
+
+ // --- SECUENCIAS SECRETAS OCULTAS (SIN PISTAS EN UI) ---
+ const SECRET_SEQ_5 = ['SPACE', 'SPACE', 'FORWARD', 'SPACE', 'BACKWARD'];
+ const SECRET_SEQ_6 = ['FORWARD', 'FORWARD', 'SPACE', 'SPACE', 'BACKWARD', 'SPACE', 'FORWARD'];
+ const SECRET_SEQ_WORLD = ['SPACE', 'FORWARD', 'FORWARD', 'FORWARD', 'BACKWARD', 'FORWARD', 'SPACE'];
+ let actionSecretBuffer = [];
+
+ const SECRET_SEQ_7 = ['KeyA', 'KeyB', 'KeyC', 'KeyD', 'KeyE'];
+ let letterSecretBuffer = [];
+
+ function matchesSuffix(buffer, seq) {
+ if (buffer.length < seq.length) return false;
+ const offset = buffer.length - seq.length;
+ for (let i = 0; i < seq.length; i++) {
+ if (buffer[offset + i] !== seq[i]) return false;
+ }
+ return true;
+ }
+
+ function registerActionStep(step) {
+ if (!running || paused) return;
+ actionSecretBuffer.push(step);
+ if (actionSecretBuffer.length > 12) actionSecretBuffer.shift();
+
+ if (matchesSuffix(actionSecretBuffer, SECRET_SEQ_WORLD)) {
+ actionSecretBuffer = [];
+ if (currentWorld === 'normal') {
+ activateWorld('hell');
+ } else if (currentWorld === 'hell') {
+ activateWorld('god');
+ }
+ return;
+ }
+ if (matchesSuffix(actionSecretBuffer, SECRET_SEQ_6)) {
+ actionSecretBuffer = [];
+ unlockSingularityWeapon();
+ return;
+ }
+ if (matchesSuffix(actionSecretBuffer, SECRET_SEQ_5)) {
+ actionSecretBuffer = [];
+ unlockPlanetNova(true);
+ }
+ }
+
+ function registerLetterStep(code) {
+ if (!running || paused) return;
+ letterSecretBuffer.push(code);
+ if (letterSecretBuffer.length > 8) letterSecretBuffer.shift();
+
+ if (matchesSuffix(letterSecretBuffer, SECRET_SEQ_7)) {
+ letterSecretBuffer = [];
+ unlockGenesisOmega();
+ }
+ }
+
+ function unlockPlanetNova(fromSecret = false) {
+ const w = weapons[4];
+ w.unlocked = true;
+ w.ammo = Infinity;
+ updateWeaponsHUD();
+ selectWeapon(4);
+ spawnExplosion(playerGroup.position.clone().add(new THREE.Vector3(0, 1.5, 0)), 0xffd700, 35, 2.2);
+ showToast(fromSecret
+ ? " ¡Herramienta Clasificada Desbloqueada: Overclock Nova!"
+ : " ¡Drop Legendario (0.5%)! Desbloqueaste Overclock Nova");
+ }
+
+ function unlockSingularityWeapon() {
+ const w = weapons[5];
+ w.unlocked = true;
+ w.ammo = Infinity;
+ updateWeaponsHUD();
+ selectWeapon(5);
+ spawnExplosion(playerGroup.position.clone().add(new THREE.Vector3(0, 1.8, 0)), 0xe040fb, 40, 2.5);
+ spawnExplosion(playerGroup.position.clone().add(new THREE.Vector3(0, 1.8, 0)), 0x00f5d4, 35, 2.2);
+ triggerSingularityVortex(playerGroup.position, false);
+ showToast(" ¡Herramienta Clasificada Desbloqueada: Singularidad Cuántica!");
+ }
+
+ function unlockGenesisOmega() {
+ const w = weapons[6];
+ w.unlocked = true;
+ w.ammo = Infinity;
+ updateWeaponsHUD();
+ selectWeapon(6);
+ triggerOmegaFlash();
+ spawnExplosion(playerGroup.position.clone().add(new THREE.Vector3(0, 2.0, 0)), 0xffffff, 50, 3.0);
+ spawnExplosion(playerGroup.position.clone().add(new THREE.Vector3(0, 2.0, 0)), 0xffd700, 45, 2.8);
+ showToast(" ¡Herramienta Suprema Desbloqueada: Génesis Silicio (1,000,000 Daño)!");
+ }
+
+ // --- ESCENA 3D (ESTÉTICA PLACA BASE / LABORATORIO DE HARDWARE) ---
+ const scene = new THREE.Scene();
+ scene.background = new THREE.Color(0x0b2938);
+ scene.fog = new THREE.FogExp2(0x0b2938, 0.011);
+
+ const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 200);
+ const renderer = new THREE.WebGLRenderer({ antialias: true });
+ renderer.setSize(window.innerWidth, window.innerHeight);
+ renderer.shadowMap.enabled = true;
+ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+ $('game-container').appendChild(renderer.domElement);
+
+ const ambientLight = new THREE.AmbientLight(0xdff9fb, 0.72);
+ scene.add(ambientLight);
+
+ const dirLight = new THREE.DirectionalLight(0xfff5d6, 0.95);
+ dirLight.position.set(35, 55, 30);
+ dirLight.castShadow = true;
+ dirLight.shadow.mapSize.width = 2048;
+ dirLight.shadow.mapSize.height = 2048;
+ dirLight.shadow.camera.near = 1;
+ dirLight.shadow.camera.far = 140;
+ const d = 55;
+ dirLight.shadow.camera.left = -d;
+ dirLight.shadow.camera.right = d;
+ dirLight.shadow.camera.top = d;
+ dirLight.shadow.camera.bottom = -d;
+ scene.add(dirLight);
+
+ // Suelo PCB (Tarjeta Madre)
+ const groundGeo = new THREE.PlaneGeometry(110, 110);
+ const groundMat = new THREE.MeshStandardMaterial({ color: 0x0d5c46, roughness: 0.65, metalness: 0.25 });
+ const ground = new THREE.Mesh(groundGeo, groundMat);
+ ground.rotation.x = -Math.PI / 2;
+ ground.receiveShadow = true;
+ scene.add(ground);
+
+ // Buses principales de cobre / oro en la placa base
+ const traceMat = new THREE.MeshStandardMaterial({
+ color: 0xe6b84c,
+ roughness: 0.35,
+ metalness: 0.75,
+ emissive: 0x3b2c06,
+ emissiveIntensity: 0.35
+ });
+ const trace1 = new THREE.Mesh(new THREE.PlaneGeometry(8, 96), traceMat);
+ trace1.rotation.x = -Math.PI / 2;
+ trace1.position.y = 0.02;
+ trace1.receiveShadow = true;
+ scene.add(trace1);
+
+ const trace2 = new THREE.Mesh(new THREE.PlaneGeometry(96, 8), traceMat);
+ trace2.rotation.x = -Math.PI / 2;
+ trace2.position.y = 0.02;
+ trace2.receiveShadow = true;
+ scene.add(trace2);
+
+ // Pistas paralelas de datos en el PCB
+ for (let offset = -32; offset <= 32; offset += 16) {
+ if (offset === 0) continue;
+ const subTraceX = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 94), traceMat);
+ subTraceX.rotation.x = -Math.PI / 2;
+ subTraceX.position.set(offset, 0.015, 0);
+ scene.add(subTraceX);
+
+ const subTraceZ = new THREE.Mesh(new THREE.PlaneGeometry(94, 0.8), traceMat);
+ subTraceZ.rotation.x = -Math.PI / 2;
+ subTraceZ.position.set(0, 0.015, offset);
+ scene.add(subTraceZ);
+ }
+
+ // Zócalo central decorativo de CPU en el suelo
+ const socketRing = new THREE.Mesh(
+ new THREE.RingGeometry(6.2, 7.2, 4),
+ traceMat
+ );
+ socketRing.rotation.x = -Math.PI / 2;
+ socketRing.rotation.z = Math.PI / 4;
+ socketRing.position.y = 0.03;
+ scene.add(socketRing);
+
+ // Marcos perimetrales de la placa base
+ const wallMat = new THREE.MeshStandardMaterial({ color: 0x1b3b48, metalness: 0.5, roughness: 0.4 });
+ const walls = [
+ [0, 1, -48, 98, 2, 2],
+ [0, 1, 48, 98, 2, 2],
+ [-48, 1, 0, 2, 2, 98],
+ [48, 1, 0, 2, 2, 98]
+ ];
+ walls.forEach(w => {
+ const m = new THREE.Mesh(new THREE.BoxGeometry(w[3], w[4], w[5]), wallMat);
+ m.position.set(w[0], w[1], w[2]);
+ m.castShadow = true;
+ m.receiveShadow = true;
+ scene.add(m);
+ });
+
+ // Torres de Capacitores Electrolíticos y Disipadores (en lugar de árboles)
+ const capBodyMat = new THREE.MeshStandardMaterial({ color: 0x1e272e, metalness: 0.7, roughness: 0.3 });
+ const capBandMat = new THREE.MeshStandardMaterial({ color: 0x38f89e, emissive: 0x136f45, emissiveIntensity: 0.45 });
+ const capTopMat = new THREE.MeshStandardMaterial({ color: 0xd2dae2, metalness: 0.9, roughness: 0.2 });
+
+ function createCapacitorTower(x, z) {
+ const group = new THREE.Group();
+ // Base soldada
+ const base = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, 0.4, 14), capTopMat);
+ base.position.y = 0.2;
+ group.add(base);
+
+ // Cuerpo cilíndrico del capacitor
+ const body = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 4.2, 16), capBodyMat);
+ body.position.y = 2.3;
+ body.castShadow = true;
+ group.add(body);
+
+ // Franja indicadora de polaridad / voltaje
+ const band = new THREE.Mesh(new THREE.CylinderGeometry(0.98, 0.98, 0.9, 16), capBandMat);
+ band.position.y = 3.2;
+ group.add(band);
+
+ // Tapa metálica superior con válvula
+ const top = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.95, 0.25, 16), capTopMat);
+ top.position.y = 4.5;
+ group.add(top);
+
+ group.position.set(x, 0, z);
+ scene.add(group);
+ }
+
+ for (let i = -42; i <= 42; i += 14) {
+ createCapacitorTower(i, -44);
+ createCapacitorTower(i, 44);
+ if (Math.abs(i) < 40) {
+ createCapacitorTower(-44, i);
+ createCapacitorTower(44, i);
+ }
+ }
+
+ // Cambiar estética visual entre Laboratorio Base, Infierno Overclock y Modo Dios Silicio
+ function applyWorldTheme(world) {
+ const badge = $('worldBadge');
+ badge.classList.remove('hell-mode', 'god-mode');
+
+ if (world === 'god') {
+ scene.background.setHex(0x10002b);
+ scene.fog.color.setHex(0x18003d);
+ scene.fog.density = 0.015;
+ ambientLight.color.setHex(0xe0aaff);
+ ambientLight.intensity = 0.72;
+ dirLight.color.setHex(0xffd700);
+ dirLight.intensity = 1.25;
+
+ groundMat.color.setHex(0x1a0933);
+ traceMat.color.setHex(0xffd700);
+ traceMat.emissive.setHex(0x00f5d4);
+ traceMat.emissiveIntensity = 0.85;
+ wallMat.color.setHex(0x3c096c);
+ capBodyMat.color.setHex(0x240046);
+ capBandMat.color.setHex(0xffd700);
+ capBandMat.emissive.setHex(0x9d4edd);
+ capBandMat.emissiveIntensity = 0.8;
+
+ badge.innerHTML = ' MUNDO: <b>MODO DIOS SILICIO</b>';
+ badge.classList.add('god-mode');
+ $('pauseWorldInfo').textContent = 'Modo actual: Nivel Dios — Singularidad (Niv. 1 - 50)';
+ } else if (world === 'hell') {
+ scene.background.setHex(0x21050c);
+ scene.fog.color.setHex(0x2e0711);
+ scene.fog.density = 0.017;
+ ambientLight.color.setHex(0xff758f);
+ ambientLight.intensity = 0.58;
+ dirLight.color.setHex(0xff4d00);
+ dirLight.intensity = 1.15;
+
+ groundMat.color.setHex(0x191618);
+ traceMat.color.setHex(0xff5400);
+ traceMat.emissive.setHex(0x9e1900);
+ traceMat.emissiveIntensity = 0.85;
+ wallMat.color.setHex(0x470b18);
+ capBodyMat.color.setHex(0x1a0a0d);
+ capBandMat.color.setHex(0xff2a55);
+ capBandMat.emissive.setHex(0x9e0022);
+ capBandMat.emissiveIntensity = 0.7;
+
+ badge.innerHTML = ' MUNDO: <b>INFIERNO OVERCLOCK</b>';
+ badge.classList.add('hell-mode');
+ $('pauseWorldInfo').textContent = 'Modo actual: Infierno Overclock (Niv. 1 - 50)';
+ } else {
+ scene.background.setHex(0x0b2938);
+ scene.fog.color.setHex(0x0b2938);
+ scene.fog.density = 0.011;
+ ambientLight.color.setHex(0xdff9fb);
+ ambientLight.intensity = 0.72;
+ dirLight.color.setHex(0xfff5d6);
+ dirLight.intensity = 0.95;
+
+ groundMat.color.setHex(0x0d5c46);
+ traceMat.color.setHex(0xe6b84c);
+ traceMat.emissive.setHex(0x3b2c06);
+ traceMat.emissiveIntensity = 0.35;
+ wallMat.color.setHex(0x1b3b48);
+ capBodyMat.color.setHex(0x1e272e);
+ capBandMat.color.setHex(0x38f89e);
+ capBandMat.emissive.setHex(0x136f45);
+ capBandMat.emissiveIntensity = 0.45;
+
+ badge.innerHTML = ' MUNDO: <b>LABORATORIO BASE</b>';
+ $('pauseWorldInfo').textContent = 'Modo actual: Laboratorio Base (Niv. 1 - 30)';
+ }
+ }
+
+ // --- JUGADOR (TÉCNICO DE HARDWARE) ---
+ const playerGroup = new THREE.Group();
+ const bodyMesh = new THREE.Mesh(
+ new THREE.CylinderGeometry(0.55, 0.55, 1.5, 12),
+ new THREE.MeshStandardMaterial({ color: 0x0f766e })
+ );
+ bodyMesh.position.y = 1.1;
+ bodyMesh.castShadow = true;
+ playerGroup.add(bodyMesh);
+
+ // Mochila antiestática / contenedor RAEE
+ const packMesh = new THREE.Mesh(
+ new THREE.BoxGeometry(0.7, 0.9, 0.45),
+ new THREE.MeshStandardMaterial({ color: 0x0284c7 })
+ );
+ packMesh.position.set(0, 1.2, 0.55);
+ packMesh.castShadow = true;
+ playerGroup.add(packMesh);
+
+ const headMesh = new THREE.Mesh(
+ new THREE.SphereGeometry(0.48, 14, 14),
+ new THREE.MeshStandardMaterial({ color: 0xf2bd8b })
+ );
+ headMesh.position.y = 2.15;
+ headMesh.castShadow = true;
+ playerGroup.add(headMesh);
+
+ // Visor técnico
+ const capMesh = new THREE.Mesh(
+ new THREE.CylinderGeometry(0.5, 0.5, 0.25, 12),
+ new THREE.MeshStandardMaterial({ color: 0x38f89e })
+ );
+ capMesh.position.y = 2.45;
+ playerGroup.add(capMesh);
+
+ const gunGroup = new THREE.Group();
+ const gunBody = new THREE.Mesh(
+ new THREE.BoxGeometry(0.24, 0.28, 1.1),
+ new THREE.MeshStandardMaterial({ color: 0x1b2e26 })
+ );
+ const gunCore = new THREE.Mesh(
+ new THREE.BoxGeometry(0.28, 0.14, 0.7),
+ new THREE.MeshStandardMaterial({ color: 0x38f89e, emissive: 0x38f89e, emissiveIntensity: 0.6 })
+ );
+ gunCore.position.y = 0.08;
+ gunGroup.add(gunBody, gunCore);
+ gunGroup.position.set(0.72, 1.35, -0.45);
+ playerGroup.add(gunGroup);
+
+ scene.add(playerGroup);
+
+ // Transformación secreta: al pulsar A tres veces aparece el gato.
+ let catMode = false;
+ let aPressCount = 0;
+ let catAttackTimer = 0;
+ const catGroup = new THREE.Group();
+ const creamFur = new THREE.MeshStandardMaterial({ color: 0xd9b58f, roughness: 0.9 });
+ const whiteFur = new THREE.MeshStandardMaterial({ color: 0xf7f3eb, roughness: 0.95 });
+ const pinkNose = new THREE.MeshStandardMaterial({ color: 0xe78d91, roughness: 0.7 });
+ const darkEyes = new THREE.MeshStandardMaterial({ color: 0x171717, roughness: 0.25 });
+
+ function catPart(geometry, material, position, scale) {
+ const part = new THREE.Mesh(geometry, material);
+ part.position.set(position[0], position[1], position[2]);
+ if (scale) part.scale.set(scale[0], scale[1], scale[2]);
+ part.castShadow = true;
+ part.receiveShadow = true;
+ catGroup.add(part);
+ return part;
+ }
+
+ // Cuerpo y pecho
+ catPart(new THREE.SphereGeometry(0.82, 24, 18), creamFur, [0, 0.9, 0.12], [1, 0.72, 1.28]);
+ catPart(new THREE.SphereGeometry(0.58, 24, 18), whiteFur, [0, 0.98, -0.72], [0.88, 0.95, 0.52]);
+ // Cabeza
+ catPart(new THREE.SphereGeometry(0.68, 28, 24), whiteFur, [0, 1.72, -0.78], [1, 0.94, 0.86]);
+ catPart(new THREE.SphereGeometry(0.55, 24, 20), creamFur, [0, 1.92, -0.82], [1, 0.82, 0.72]);
+ // Hocico blanco y nariz
+ catPart(new THREE.SphereGeometry(0.34, 20, 16), whiteFur, [0, 1.54, -1.34], [1.2, 0.68, 0.52]);
+ catPart(new THREE.SphereGeometry(0.09, 12, 10), pinkNose, [0, 1.66, -1.61], [1.1, 0.72, 0.65]);
+ // Orejas triangulares
+ catPart(new THREE.ConeGeometry(0.27, 0.72, 4), creamFur, [-0.43, 2.32, -0.72], [0.9, 1, 0.62]);
+ catPart(new THREE.ConeGeometry(0.27, 0.72, 4), creamFur, [0.43, 2.32, -0.72], [0.9, 1, 0.62]);
+ catPart(new THREE.ConeGeometry(0.15, 0.46, 4), pinkNose, [-0.43, 2.34, -0.82], [0.85, 1, 0.5]);
+ catPart(new THREE.ConeGeometry(0.15, 0.46, 4), pinkNose, [0.43, 2.34, -0.82], [0.85, 1, 0.5]);
+ // Ojos
+ catPart(new THREE.SphereGeometry(0.105, 16, 12), darkEyes, [-0.25, 1.83, -1.49], [1, 1.15, 0.55]);
+ catPart(new THREE.SphereGeometry(0.105, 16, 12), darkEyes, [0.25, 1.83, -1.49], [1, 1.15, 0.55]);
+ // Patas
+ catPart(new THREE.SphereGeometry(0.22, 16, 12), whiteFur, [-0.48, 0.28, -0.5], [0.9, 1.1, 1.25]);
+ catPart(new THREE.SphereGeometry(0.22, 16, 12), whiteFur, [0.48, 0.28, -0.5], [0.9, 1.1, 1.25]);
+ catPart(new THREE.SphereGeometry(0.23, 16, 12), whiteFur, [-0.48, 0.28, 0.62], [0.9, 1.1, 1.2]);
+ catPart(new THREE.SphereGeometry(0.23, 16, 12), whiteFur, [0.48, 0.28, 0.62], [0.9, 1.1, 1.2]);
+ // Cola
+ const catTail = catPart(new THREE.SphereGeometry(0.18, 16, 12), creamFur, [0, 1.15, 1.05], [1, 1, 1]);
+ catTail.rotation.x = Math.PI / 2.6;
+ catGroup.visible = false;
+ playerGroup.add(catGroup);
+
+ function activateCatMode() {
+ if (catMode) return;
+ catMode = true;
+ bodyMesh.visible = false;
+ packMesh.visible = false;
+ headMesh.visible = false;
+ capMesh.visible = false;
+ gunGroup.visible = false;
+ catGroup.visible = true;
+ catAttackTimer = 0;
+ showToast('Transformación activada: el gato ataca automáticamente.');
+ }
+
+ function catAutoAttack(dt) {
+ if (!catMode) return;
+ catAttackTimer -= dt;
+ if (catAttackTimer > 0) return;
+ catAttackTimer = 180;
+
+ // Daño infinito a todos los objetivos activos, incluidos los jefes.
+ for (const enemy of litterers) {
+ if (!enemy.dead) damageLitterer(enemy, Infinity, 0xffffff);
+ }
+ if (boss) damageBoss(Infinity, 0xffffff);
+ }
+
+ let litterers = [];
+ let trashItems = [];
+ let projectiles = [];
+ let ammoPickups = [];
+ let particles = [];
+ let shockwaves = [];
+ let singularities = [];
+ let boss = null;
+ let spawnedBossTiers = new Set();
+
+ function getRandomSpawnPosition() {
+ let x, z;
+ do {
+ x = (Math.random() - 0.5) * 76;
+ z = (Math.random() - 0.5) * 76;
+ } while (Math.hypot(x - playerGroup.position.x, z - playerGroup.position.z) < 15);
+ return { x, z };
+ }
+
+ // Activar Mundo Infierno Overclock o Modo Dios Silicio
+ function activateWorld(targetWorld) {
+ if (targetWorld === 'hell') {
+ hellUnlocked = true;
+ $('startHellBtn').classList.remove('hidden');
+ $('pauseHellBtn').classList.remove('hidden');
+ $('endHellBtn').classList.remove('hidden');
+ } else if (targetWorld === 'god') {
+ godUnlocked = true;
+ $('startGodBtn').classList.remove('hidden');
+ $('pauseGodBtn').classList.remove('hidden');
+ $('endGodBtn').classList.remove('hidden');
+ }
+
+ resetGame(targetWorld);
+ $('startScreen').classList.add('hidden');
+ $('endScreen').classList.add('hidden');
+ $('pauseScreen').classList.add('hidden');
+ running = true;
+ paused = false;
+ lastTime = performance.now();
+
+ triggerOmegaFlash();
+ if (targetWorld === 'god') {
+ spawnExplosion(playerGroup.position.clone().add(new THREE.Vector3(0, 2, 0)), 0xffd700, 60, 3.0);
+ spawnExplosion(playerGroup.position.clone().add(new THREE.Vector3(0, 2, 0)), 0xe040fb, 50, 2.8);
+ showToast(" ¡NIVEL DIOS: SINGULARIDAD DESBLOQUEADO (10x DIFICULTAD EXTREMA)!");
+ } else {
+ spawnExplosion(playerGroup.position.clone().add(new THREE.Vector3(0, 2, 0)), 0xff2a55, 45, 2.5);
+ showToast(" ¡MUNDO DESBLOQUEADO: INFIERNO OVERCLOCK (NIVELES 1 AL 50)!");
+ }
+ }
+
+ // --- JEFES ESCALADOS POR MUNDO Y NIVEL ---
+ function spawnBossForTier(tier) {
+ if (spawnedBossTiers.has(tier) || boss) return;
+ spawnedBossTiers.add(tier);
+
+ const normalConfigs = {
+ 10: {
+ name: "JEFE NIVEL 10: CORTOCIRCUITO ALFA",
+ hp: 1500, scale: 1.0, bodyColor: 0x1e3a8a, coreColor: 0x38f89e,
+ speed: 0.09, throwInterval: 165, burstCount: 3, bonusScore: 2500
+ },
+ 20: {
+ name: "JEFE NIVEL 20: GUSANO KERNEL",
+ hp: 3500, scale: 1.25, bodyColor: 0x581c87, coreColor: 0xff9f1c,
+ speed: 0.13, throwInterval: 130, burstCount: 5, bonusScore: 5000
+ },
+ 30: {
+ name: "JEFE FINAL (NIV. 30): APAGÓN TÉRMICO",
+ hp: 7000, scale: 1.5, bodyColor: 0x240046, coreColor: 0xff0054,
+ speed: 0.17, throwInterval: 100, burstCount: 7, bonusScore: 10000
+ }
+ };
+
+ const hellConfigs = {
+ 10: {
+ name: "JEFE INFIERNO NIV. 10: PICO DE VOLTAJE",
+ hp: 4000, scale: 1.15, bodyColor: 0x590d22, coreColor: 0xff758f,
+ speed: 0.13, throwInterval: 125, burstCount: 4, bonusScore: 4000
+ },
+ 20: {
+ name: "JEFE INFIERNO NIV. 20: COLOSO DE SILICIO",
+ hp: 12000, scale: 1.35, bodyColor: 0x800f2f, coreColor: 0x70e000,
+ speed: 0.16, throwInterval: 105, burstCount: 5, bonusScore: 8000
+ },
+ 30: {
+ name: "JEFE INFIERNO NIV. 30: FUSIÓN DE NÚCLEO",
+ hp: 35000, scale: 1.55, bodyColor: 0x3c096c, coreColor: 0xff9e00,
+ speed: 0.19, throwInterval: 90, burstCount: 6, bonusScore: 15000
+ },
+ 40: {
+ name: "JEFE INFIERNO NIV. 40: TORMENTA ELECTROMAGNÉTICA",
+ hp: 90000, scale: 1.75, bodyColor: 0x240046, coreColor: 0x00f5d4,
+ speed: 0.22, throwInterval: 78, burstCount: 7, bonusScore: 30000
+ },
+ 50: {
+ name: "SOBRECARGA SUPREMA (JEFE FINAL NIV. 50)",
+ hp: 500000, scale: 2.05, bodyColor: 0x10002b, coreColor: 0xff0054,
+ speed: 0.26, throwInterval: 65, burstCount: 9, bonusScore: 100000
+ }
+ };
+
+ const godConfigs = {
+ 10: {
+ name: "DIOS NIV. 10: ARQUITECTO DEL CAOS BINARIO",
+ hp: 50000, scale: 1.35, bodyColor: 0x3c096c, coreColor: 0xffd700,
+ speed: 0.24, throwInterval: 75, burstCount: 6, bonusScore: 25000
+ },
+ 20: {
+ name: "DIOS NIV. 20: ENTROPÍA CUÁNTICA",
+ hp: 250000, scale: 1.6, bodyColor: 0x5a189a, coreColor: 0x00f5d4,
+ speed: 0.28, throwInterval: 65, burstCount: 8, bonusScore: 60000
+ },
+ 30: {
+ name: "DIOS NIV. 30: TITÁN DEL OVERCLOCK CELESTIAL",
+ hp: 1000000, scale: 1.85, bodyColor: 0x240046, coreColor: 0xff007f,
+ speed: 0.32, throwInterval: 55, burstCount: 10, bonusScore: 150000
+ },
+ 40: {
+ name: "DIOS NIV. 40: SINGULARIDAD ABSOLUTA",
+ hp: 3000000, scale: 2.05, bodyColor: 0x10002b, coreColor: 0xffd700,
+ speed: 0.36, throwInterval: 48, burstCount: 12, bonusScore: 400000
+ },
+ 50: {
+ name: "DEIDAD DEL SILICIO CORRUPTO (JEFE FINAL DIOS NIV. 50)",
+ hp: 10000000, scale: 2.35, bodyColor: 0x090014, coreColor: 0xffffff,
+ speed: 0.42, throwInterval: 40, burstCount: 15, bonusScore: 1500000
+ }
+ };
+
+ const cfg = currentWorld === 'god'
+ ? godConfigs[tier]
+ : currentWorld === 'hell'
+ ? hellConfigs[tier]
+ : normalConfigs[tier];
+ if (!cfg) return;
+
+ const g = new THREE.Group();
+
+ // Chasis de servidor gigante
+ const torso = new THREE.Mesh(
+ new THREE.CylinderGeometry(1.8, 2.2, 4.2, 14),
+ new THREE.MeshStandardMaterial({ color: cfg.bodyColor, roughness: 0.35, metalness: 0.6 })
+ );
+ torso.position.y = 2.4;
+ torso.castShadow = true;
+ g.add(torso);
+
+ // Núcleo procesador expuesto
+ const core = new THREE.Mesh(
+ new THREE.SphereGeometry(1.1, 14, 14),
+ new THREE.MeshStandardMaterial({ color: cfg.coreColor, emissive: cfg.coreColor, emissiveIntensity: 0.9 })
+ );
+ core.position.set(0, 2.6, 1.4);
+ g.add(core);
+
+ if (tier >= 20 || currentWorld !== 'normal') {
+ const aura = new THREE.Mesh(
+ new THREE.TorusGeometry(2.7, 0.2, 10, 28),
+ new THREE.MeshBasicMaterial({ color: cfg.coreColor })
+ );
+ aura.rotation.x = Math.PI / 2;
+ aura.position.y = 1.2;
+ g.add(aura);
+ }
+
+ const head = new THREE.Mesh(
+ new THREE.BoxGeometry(2.1, 1.8, 2.1),
+ new THREE.MeshStandardMaterial({ color: 0x1b1b2f, metalness: 0.7 })
+ );
+ head.position.y = 5.3;
+ head.castShadow = true;
+ g.add(head);
+
+ const eyeMat = new THREE.MeshBasicMaterial({ color: currentWorld === 'god' ? 0xffd700 : 0xff0033 });
+ const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.32, 0.2), eyeMat);
+ eyeL.position.set(-0.5, 5.4, 1.05);
+ const eyeR = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.32, 0.2), eyeMat);
+ eyeR.position.set(0.5, 5.4, 1.05);
+ g.add(eyeL, eyeR);
+
+ g.scale.setScalar(cfg.scale);
+ g.position.set(0, 0, -32);
+ scene.add(g);
+
+ boss = {
+ tier,
+ name: cfg.name,
+ mesh: g,
+ hp: cfg.hp,
+ maxHp: cfg.hp,
+ throwTimer: 70,
+ throwInterval: cfg.throwInterval,
+ burstCount: cfg.burstCount,
+ bonusScore: cfg.bonusScore,
+ vx: cfg.speed,
+ vz: cfg.speed * 0.8
+ };
+
+ $('bossHud').classList.remove('hidden');
+ updateBossHUD();
+ showToast(` ¡${cfg.name} HA APARECIDO!`);
+ }
+
+ function updateBossHUD() {
+ if (!boss) return;
+ const pct = Math.max(0, (boss.hp / boss.maxHp) * 100);
+ $('bossBarFill').style.width = pct + '%';
+ $('bossTitle').innerHTML = ` ${boss.name} (<span id="bossHpText">${Math.max(0, Math.ceil(boss.hp)).toLocaleString()} / ${boss.maxHp.toLocaleString()}</span>)`;
+ }
+
+ function damageBoss(amount, color) {
+ if (!boss) return;
+ boss.hp -= amount;
+ updateBossHUD();
+ spawnExplosion(boss.mesh.position.clone().add(new THREE.Vector3(0, 3, 0)), color, 14, 1.4);
+
+ if (boss.hp <= 0) {
+ const defeatedTier = boss.tier;
+ const bonus = boss.bonusScore;
+ spawnExplosion(boss.mesh.position.clone().add(new THREE.Vector3(0, 3, 0)), 0xffd700, 50, 2.6);
+ scene.remove(boss.mesh);
+ boss = null;
+ $('bossHud').classList.add('hidden');
+ score += bonus;
+ updateHUD();
+
+ if (defeatedTier >= getMaxLevel()) {
+ victory();
+ } else {
+ showToast(` ¡Jefe del Nivel ${defeatedTier} eliminado! (+${bonus.toLocaleString()} pts)`);
+ }
+ }
+ }
+
+ // --- SABOTEADORES DE HARDWARE ---
+ function spawnLitterer() {
+ const g = new THREE.Group();
+ const suitColors = currentWorld === 'god'
+ ? [0xffd700, 0x9d4edd, 0x00f5d4, 0xff007f, 0x5a189a]
+ : currentWorld === 'hell'
+ ? [0x9b2226, 0xae2012, 0x540b0e, 0x7209b7, 0xd00000]
+ : [0xd9534f, 0x3b82f6, 0xf59e0b, 0x8b5cf6, 0xe67e22, 0xef4444];
+ const color = suitColors[Math.floor(Math.random() * suitColors.length)];
+
+ const torso = new THREE.Mesh(
+ new THREE.CylinderGeometry(0.5, 0.5, 1.5, 10),
+ new THREE.MeshStandardMaterial({ color, metalness: 0.3 })
+ );
+ torso.position.y = 1.05;
+ torso.castShadow = true;
+ g.add(torso);
+
+ const head = new THREE.Mesh(
+ new THREE.SphereGeometry(0.44, 12, 12),
+ new THREE.MeshStandardMaterial({
+ color: currentWorld === 'god' ? 0xffffff : currentWorld === 'hell' ? 0x9ef01a : 0xeab78b
+ })
+ );
+ head.position.y = 2.1;
+ head.castShadow = true;
+ g.add(head);
+
+ const hpBg = new THREE.Mesh(
+ new THREE.PlaneGeometry(1.4, 0.2),
+ new THREE.MeshBasicMaterial({ color: 0x111111, side: THREE.DoubleSide })
+ );
+ hpBg.position.y = 2.85;
+ g.add(hpBg);
+
+ const hpFill = new THREE.Mesh(
+ new THREE.PlaneGeometry(1.32, 0.14),
+ new THREE.MeshBasicMaterial({ color: 0x38f89e, side: THREE.DoubleSide })
+ );
+ hpFill.position.set(0, 2.85, 0.01);
+ g.add(hpFill);
+
+ const pos = getRandomSpawnPosition();
+ g.position.set(pos.x, 0, pos.z);
+ scene.add(g);
+
+ const maxHp = getLittererMaxHp();
+ const angle = Math.random() * Math.PI * 2;
+ const baseSpd = currentWorld === 'god' ? 0.24 : currentWorld === 'hell' ? 0.085 : 0.045;
+ const speed = baseSpd + Math.min(level, 50) * (currentWorld === 'god' ? 0.005 : 0.003);
+
+ litterers.push({
+ mesh: g,
+ hpBg,
+ hpFill,
+ hp: maxHp,
+ maxHp: maxHp,
+ dead: false,
+ respawnTimer: 0,
+ vx: Math.cos(angle) * speed,
+ vz: Math.sin(angle) * speed,
+ throwTimer: (currentWorld === 'god' ? 28 : currentWorld === 'hell' ? 55 : 85) + Math.floor(Math.random() * 55),
+ changeDirTimer: currentWorld === 'god' ? 65 : 100
+ });
+ }
+
+ function updateLittererHPBar(l) {
+ const ratio = Math.max(0, l.hp / l.maxHp);
+ l.hpFill.scale.x = Math.max(0.001, ratio);
+ l.hpFill.position.x = -(1 - ratio) * 0.66;
+ if (ratio > 0.5) l.hpFill.material.color.setHex(0x38f89e);
+ else if (ratio > 0.25) l.hpFill.material.color.setHex(0xffb84d);
+ else l.hpFill.material.color.setHex(0xff4d4d);
+ }
+
+ function rollWeaponDrop() {
+ const r = Math.random() * 100;
+ if (r < 0.5) {
+ unlockPlanetNova(false);
+ } else if (r < 0.5 + 12.5) {
+ grantWeaponAmmo(3, 5);
+ } else if (r < 0.5 + 12.5 + 25.0) {
+ grantWeaponAmmo(2, 8);
+ } else if (r < 0.5 + 12.5 + 25.0 + 50.0) {
+ grantWeaponAmmo(1, 10);
+ }
+ }
+
+ function grantWeaponAmmo(idx, amount) {
+ const w = weapons[idx];
+ const wasLocked = !w.unlocked;
+ w.unlocked = true;
+ w.ammo = Math.min(w.maxAmmo, w.ammo + amount);
+ updateWeaponsHUD();
+ if (wasLocked) {
+ showToast(` ¡NUEVA HERRAMIENTA DESBLOQUEADA: ${w.name} (+${amount} cargas)!`);
+ } else {
+ showToast(` Saboteador soltó +${amount} cargas para ${w.name}`);
+ }
+ }
+
+ function damageLitterer(l, amount, hitColor) {
+ if (l.dead) return;
+ l.hp -= amount;
+ updateLittererHPBar(l);
+ spawnExplosion(l.mesh.position.clone().add(new THREE.Vector3(0, 1.3, 0)), hitColor, 8, 0.8);
+
+ if (l.hp <= 0) {
+ l.hp = 0;
+ l.dead = true;
+ l.respawnTimer = getCurrentRespawnMs();
+ l.mesh.visible = false;
+ score += currentWorld === 'god' ? 400 : currentWorld === 'hell' ? 160 : 120;
+ updateHUD();
+ spawnExplosion(l.mesh.position.clone().add(new THREE.Vector3(0, 1.2, 0)), 0xff5e7e, 20, 1.5);
+ rollWeaponDrop();
+ }
+ }
+
+ // --- GENERAR COMPONENTES ELECTRÓNICOS DAÑADOS (E-WASTE) ---
+ function spawnTrash(x, z) {
+ const eWasteParts = [
+ // 1. Placa base quemada / PCB roto
+ { color: 0x16a34a, geo: new THREE.BoxGeometry(0.75, 0.08, 0.65), metal: 0.4 },
+ // 2. Disco duro HDD / SSD dañado
+ { color: 0x94a3b8, geo: new THREE.BoxGeometry(0.55, 0.16, 0.72), metal: 0.85 },
+ // 3. Módulo de memoria RAM roto
+ { color: 0x0284c7, geo: new THREE.BoxGeometry(0.85, 0.24, 0.07), metal: 0.5 },
+ // 4. Fuente de poder vieja / dañada
+ { color: 0x334155, geo: new THREE.BoxGeometry(0.62, 0.48, 0.58), metal: 0.7 },
+ // 5. Batería / pila de litio CMOS agotada
+ { color: 0xeab308, geo: new THREE.CylinderGeometry(0.28, 0.28, 0.12, 16), metal: 0.9 }
+ ];
+ const part = eWasteParts[Math.floor(Math.random() * eWasteParts.length)];
+ const mesh = new THREE.Mesh(
+ part.geo,
+ new THREE.MeshStandardMaterial({
+ color: part.color,
+ roughness: 0.35,
+ metalness: part.metal,
+ emissive: currentWorld === 'god' ? 0x3c096c : 0x000000,
+ emissiveIntensity: currentWorld === 'god' ? 0.35 : 0
+ })
+ );
+ mesh.position.set(
+ Math.max(-MAP_LIMIT, Math.min(MAP_LIMIT, x)),
+ 0.38,
+ Math.max(-MAP_LIMIT, Math.min(MAP_LIMIT, z))
+ );
+ mesh.rotation.set(Math.random() * 0.6, Math.random() * Math.PI, Math.random() * 0.6);
+ mesh.castShadow = true;
+ scene.add(mesh);
+
+ trashItems.push({ mesh });
+ updateHUD();
+
+ if (trashItems.length >= getMaxGroundTrash()) {
+ loseLife(currentWorld === 'god'
+ ? "¡Colapso cuántico por exceso de e-waste!"
+ : currentWorld === 'hell'
+ ? "¡Sobrecarga térmica de chatarra electrónica!"
+ : "¡Demasiado e-waste acumulado en la placa!");
+ }
+ }
+
+ function spawnAmmoBox() {
+ const unlockedSpecials = [1, 2, 3].filter(idx => weapons[idx].unlocked);
+ if (unlockedSpecials.length === 0 || ammoPickups.length >= 5) return;
+
+ const weaponIdx = unlockedSpecials[Math.floor(Math.random() * unlockedSpecials.length)];
+ const w = weapons[weaponIdx];
+
+ const group = new THREE.Group();
+ const box = new THREE.Mesh(
+ new THREE.BoxGeometry(1.1, 1.1, 1.1),
+ new THREE.MeshStandardMaterial({ color: w.color, emissive: w.color, emissiveIntensity: 0.45 })
+ );
+ box.castShadow = true;
+ group.add(box);
+
+ const ring = new THREE.Mesh(
+ new THREE.RingGeometry(0.8, 1.1, 20),
+ new THREE.MeshBasicMaterial({ color: w.color, side: THREE.DoubleSide })
+ );
+ ring.rotation.x = -Math.PI / 2;
+ ring.position.y = -0.55;
+ group.add(ring);
+
+ const x = (Math.random() - 0.5) * 78;
+ const z = (Math.random() - 0.5) * 78;
+ group.position.set(x, 0.85, z);
+ scene.add(group);
+
+ ammoPickups.push({ mesh: group, weaponIdx });
+ }
+
+ function spawnExplosion(pos, color, count = 12, scale = 1) {
+ for (let i = 0; i < count; i++) {
+ const p = new THREE.Mesh(
+ new THREE.BoxGeometry(0.25 * scale, 0.25 * scale, 0.25 * scale),
+ new THREE.MeshBasicMaterial({ color })
+ );
+ p.position.copy(pos);
+ scene.add(p);
+ particles.push({
+ mesh: p,
+ vx: (Math.random() - 0.5) * 0.45 * scale,
+ vy: Math.random() * 0.4 * scale + 0.1,
+ vz: (Math.random() - 0.5) * 0.45 * scale,
+ life: 25
+ });
+ }
+ }
+
+ function triggerOmegaFlash() {
+ const flash = $('omegaFlash');
+ flash.style.opacity = '0.95';
+ setTimeout(() => { flash.style.opacity = '0'; }, 90);
+ }
+
+ // Onda de la Quinta Arma (Overclock Nova)
+ function triggerFullMapWave(originPos) {
+ const waveMesh = new THREE.Mesh(
+ new THREE.RingGeometry(0.5, 2.2, 48),
+ new THREE.MeshBasicMaterial({ color: 0xffd700, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+ );
+ waveMesh.rotation.x = -Math.PI / 2;
+ waveMesh.position.set(originPos.x, 0.35, originPos.z);
+ scene.add(waveMesh);
+ shockwaves.push({ mesh: waveMesh, scale: 1, life: 28, speed: 3.4 });
+
+ for (let j = trashItems.length - 1; j >= 0; j--) {
+ const t = trashItems[j];
+ spawnExplosion(t.mesh.position, 0xffd700, 8);
+ scene.remove(t.mesh);
+ trashItems.splice(j, 1);
+ trashCollected++;
+ score += 50;
+ }
+
+ for (let k = 0; k < litterers.length; k++) {
+ const l = litterers[k];
+ if (!l.dead) {
+ damageLitterer(l, weapons[4].damage, 0xffd700);
+ }
+ }
+
+ if (boss) {
+ damageBoss(weapons[4].damage, 0xffd700);
+ }
+
+ updateHUD();
+ }
+
+ // Efecto de la Sexta Arma (Singularidad Cuántica)
+ function triggerSingularityVortex(originPos, dealDamage = true) {
+ const group = new THREE.Group();
+ const core = new THREE.Mesh(
+ new THREE.SphereGeometry(2.2, 20, 20),
+ new THREE.MeshBasicMaterial({ color: 0x090014 })
+ );
+ const halo1 = new THREE.Mesh(
+ new THREE.TorusGeometry(3.4, 0.25, 12, 36),
+ new THREE.MeshBasicMaterial({ color: 0xe040fb })
+ );
+ halo1.rotation.x = Math.PI / 2;
+ const halo2 = new THREE.Mesh(
+ new THREE.TorusGeometry(4.6, 0.18, 12, 36),
+ new THREE.MeshBasicMaterial({ color: 0x00f5d4 })
+ );
+ halo2.rotation.x = Math.PI / 2.4;
+ group.add(core, halo1, halo2);
+ group.position.set(originPos.x, 2.5, originPos.z);
+ scene.add(group);
+ singularities.push({ mesh: group, halo1, halo2, life: 36 });
+
+ const wave1 = new THREE.Mesh(
+ new THREE.RingGeometry(0.8, 3.0, 48),
+ new THREE.MeshBasicMaterial({ color: 0xe040fb, side: THREE.DoubleSide, transparent: true, opacity: 0.95 })
+ );
+ wave1.rotation.x = -Math.PI / 2;
+ wave1.position.set(originPos.x, 0.4, originPos.z);
+ scene.add(wave1);
+ shockwaves.push({ mesh: wave1, scale: 1, life: 32, speed: 3.5 });
+
+ const wave2 = new THREE.Mesh(
+ new THREE.RingGeometry(0.4, 1.8, 48),
+ new THREE.MeshBasicMaterial({ color: 0x00f5d4, side: THREE.DoubleSide, transparent: true, opacity: 0.95 })
+ );
+ wave2.rotation.x = -Math.PI / 2;
+ wave2.position.set(originPos.x, 0.45, originPos.z);
+ scene.add(wave2);
+ shockwaves.push({ mesh: wave2, scale: 0.7, life: 34, speed: 3.5 });
+
+ if (!dealDamage) return;
+
+ for (let j = trashItems.length - 1; j >= 0; j--) {
+ const t = trashItems[j];
+ spawnExplosion(t.mesh.position, 0x00f5d4, 10, 1.2);
+ scene.remove(t.mesh);
+ trashItems.splice(j, 1);
+ trashCollected++;
+ score += 65;
+ }
+
+ for (let k = 0; k < litterers.length; k++) {
+ const l = litterers[k];
+ if (!l.dead) {
+ spawnExplosion(l.mesh.position.clone().add(new THREE.Vector3(0, 2, 0)), 0xe040fb, 16, 1.5);
+ damageLitterer(l, weapons[5].damage, 0x00f5d4);
+ }
+ }
+
+ if (boss) {
+ spawnExplosion(boss.mesh.position.clone().add(new THREE.Vector3(0, 3.5, 0)), 0xe040fb, 26, 2.0);
+ damageBoss(weapons[5].damage, 0x00f5d4);
+ }
+
+ updateHUD();
+ }
+
+ // Efecto de la Séptima Arma Definitiva (Génesis Silicio — 1,000,000 daño en todo el campo)
+ function triggerGenesisOmegaWave(originPos) {
+ triggerOmegaFlash();
+
+ const waveColors = [0xffffff, 0xffd700, 0x00f5d4, 0xff2a55];
+ waveColors.forEach((col, idx) => {
+ const wMesh = new THREE.Mesh(
+ new THREE.RingGeometry(0.6 + idx * 0.4, 2.8 + idx * 0.5, 56),
+ new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide, transparent: true, opacity: 0.98 })
+ );
+ wMesh.rotation.x = -Math.PI / 2;
+ wMesh.position.set(originPos.x, 0.35 + idx * 0.12, originPos.z);
+ scene.add(wMesh);
+ shockwaves.push({ mesh: wMesh, scale: 1 + idx * 0.3, life: 36, speed: 4.2 });
+ });
+
+ for (let j = trashItems.length - 1; j >= 0; j--) {
+ const t = trashItems[j];
+ spawnExplosion(t.mesh.position, 0xffffff, 12, 1.4);
+ scene.remove(t.mesh);
+ trashItems.splice(j, 1);
+ trashCollected++;
+ score += 80;
+ }
+
+ for (let k = 0; k < litterers.length; k++) {
+ const l = litterers[k];
+ if (!l.dead) {
+ spawnExplosion(l.mesh.position.clone().add(new THREE.Vector3(0, 2, 0)), 0xffd700, 22, 1.8);
+ damageLitterer(l, weapons[6].damage, 0xffffff);
+ }
+ }
+
+ if (boss) {
+ spawnExplosion(boss.mesh.position.clone().add(new THREE.Vector3(0, 4, 0)), 0xffffff, 45, 2.8);
+ damageBoss(weapons[6].damage, 0xffd700);
+ }
+
+ updateHUD();
+ }
+
+ const keys = {};
+ let yaw = 0;
+
+ function selectWeapon(idx) {
+ if (idx < 0 || idx >= weapons.length) return;
+ if (!weapons[idx].unlocked) {
+ showToast(` Herramienta [${idx + 1}] aún bloqueada`);
+ return;
+ }
+ currentWeapon = idx;
+ const w = weapons[currentWeapon];
+ gunCore.material.color.setHex(w.color);
+ gunCore.material.emissive.setHex(w.color);
+ for (let i = 0; i < weapons.length; i++) {
+ $('slot-' + i).classList.toggle('active', i === currentWeapon);
+ }
+ }
+
+ function showToast(text) {
+ const t = $('toast');
+ t.textContent = text;
+ t.style.opacity = '1';
+ clearTimeout(t._timer);
+ t._timer = setTimeout(() => t.style.opacity = '0', 2500);
+ }
+
+ function shoot() {
+ if (!running || paused || fireCooldown > 0) return;
+ const w = weapons[currentWeapon];
+
+ if (w.ammo !== Infinity && w.ammo <= 0) {
+ showToast(`¡Sin carga de ${w.name}! Volviendo a Soldador Pulso...`);
+ selectWeapon(0);
+ return;
+ }
+
+ if (w.ammo !== Infinity) {
+ w.ammo--;
+ updateWeaponsHUD();
+ }
+ fireCooldown = w.cooldown;
+
+ if (w.fullMap) {
+ triggerFullMapWave(playerGroup.position);
+ return;
+ }
+
+ if (w.singularity) {
+ triggerSingularityVortex(playerGroup.position, true);
+ return;
+ }
+
+ if (w.omega) {
+ triggerGenesisOmegaWave(playerGroup.position);
+ return;
+ }
+
+ const dir = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+
+ let size = 0.32;
+ if (currentWeapon === 1) size = 0.7;
+ if (currentWeapon === 2) size = 0.25;
+ if (currentWeapon === 3) size = 0.5;
+
+ const projMesh = new THREE.Mesh(
+ currentWeapon === 2
+ ? new THREE.CylinderGeometry(0.16, 0.16, 2.4, 8)
+ : new THREE.SphereGeometry(size, 10, 10),
+ new THREE.MeshBasicMaterial({ color: w.color })
+ );
+
+ if (currentWeapon === 2) {
+ projMesh.rotation.x = Math.PI / 2;
+ projMesh.rotation.z = -yaw;
+ }
+
+ projMesh.position.copy(playerGroup.position).add(new THREE.Vector3(0, 1.35, 0)).addScaledVector(dir, 1.1);
+ scene.add(projMesh);
+
+ projectiles.push({
+ mesh: projMesh,
+ vx: dir.x * w.speed,
+ vy: currentWeapon === 3 ? 0.25 : 0,
+ vz: dir.z * w.speed,
+ weaponIdx: currentWeapon,
+ hitTargets: new Set(),
+ life: 75
+ });
+ }
+
+ function updateHUD() {
+ const maxLvl = getMaxLevel();
+ const maxTrash = getMaxGroundTrash();
+ $('score').textContent = score.toLocaleString();
+ $('lives').textContent = lives;
+ $('trash').textContent = trashCollected;
+ $('level').textContent = `${level} / ${maxLvl}`;
+ $('respawnRate').textContent = `${getCurrentRespawnMs() / 1000}s`;
+ $('groundTrash').textContent = `${trashItems.length} / ${maxTrash}`;
+ $('pollutionBox').classList.toggle('danger', trashItems.length >= Math.floor(maxTrash * 0.75));
+ }
+
+ function updateWeaponsHUD() {
+ for (let i = 0; i < weapons.length; i++) {
+ const w = weapons[i];
+ const slot = $('slot-' + i);
+ slot.classList.toggle('locked', !w.unlocked);
+ if (!w.unlocked) {
+ $('ammo-' + i).textContent = i >= 4 ? ' Clasificada' : ' Bloqueada';
+ } else {
+ $('ammo-' + i).textContent = w.ammo === Infinity ? '∞ Infinita' : w.ammo;
+ }
+ }
+ }
+
+ function loseLife(reason) {
+ lives--;
+ showToast(` ${reason} (-1 Vida)`);
+ const toRemove = Math.ceil(trashItems.length * 0.65);
+ for (let i = 0; i < toRemove; i++) {
+ const item = trashItems.pop();
+ if (item) {
+ spawnExplosion(item.mesh.position, 0xff6b6b, 6);
+ scene.remove(item.mesh);
+ }
+ }
+ updateHUD();
+ if (lives <= 0) gameOver();
+ }
+
+ function clearEntities() {
+ litterers.forEach(l => scene.remove(l.mesh));
+ trashItems.forEach(t => scene.remove(t.mesh));
+ projectiles.forEach(p => scene.remove(p.mesh));
+ ammoPickups.forEach(a => scene.remove(a.mesh));
+ particles.forEach(p => scene.remove(p.mesh));
+ shockwaves.forEach(s => scene.remove(s.mesh));
+ singularities.forEach(sg => scene.remove(sg.mesh));
+ if (boss) { scene.remove(boss.mesh); boss = null; }
+ $('bossHud').classList.add('hidden');
+ litterers = []; trashItems = []; projectiles = []; ammoPickups = []; particles = []; shockwaves = []; singularities = [];
+ }
+
+ function resetGame(world = 'normal') {
+ clearEntities();
+ currentWorld = world;
+ applyWorldTheme(currentWorld);
+
+ score = 0; lives = 5; trashCollected = 0; level = 1;
+ catMode = false;
+ aPressCount = 0;
+ catGroup.visible = false;
+ bodyMesh.visible = packMesh.visible = headMesh.visible = capMesh.visible = gunGroup.visible = true;
+ fireCooldown = 0; littererTimer = 0; ammoBoxTimer = 90;
+ spawnedBossTiers.clear();
+ actionSecretBuffer = [];
+ letterSecretBuffer = [];
+
+ weapons[0].unlocked = true; weapons[0].ammo = Infinity;
+ weapons[1].unlocked = false; weapons[1].ammo = 0;
+ weapons[2].unlocked = false; weapons[2].ammo = 0;
+ weapons[3].unlocked = false; weapons[3].ammo = 0;
+ weapons[4].unlocked = false; weapons[4].ammo = Infinity;
+ weapons[5].unlocked = false; weapons[5].ammo = Infinity;
+ weapons[6].unlocked = false; weapons[6].ammo = Infinity;
+
+ selectWeapon(0);
+ playerGroup.position.set(0, 0, 0);
+ yaw = 0;
+
+ const initialLitterers = currentWorld === 'god' ? 12 : currentWorld === 'hell' ? 6 : 3;
+ for (let i = 0; i < initialLitterers; i++) spawnLitterer();
+
+ updateHUD();
+ updateWeaponsHUD();
+ }
+
+ function startGame(world = 'normal') {
+ resetGame(world);
+ $('startScreen').classList.add('hidden');
+ $('endScreen').classList.add('hidden');
+ $('pauseScreen').classList.add('hidden');
+ running = true;
+ paused = false;
+ lastTime = performance.now();
+ if (document.body.requestPointerLock) {
+ document.body.requestPointerLock();
+ }
+ }
+
+ function victory() {
+ running = false;
+ if (document.exitPointerLock) document.exitPointerLock();
+ const q = hardwareQuotes[Math.floor(Math.random() * hardwareQuotes.length)];
+ $('endIcon').textContent = currentWorld === 'god' ? "" : currentWorld === 'hell' ? "" : "";
+ $('endTitle').textContent = currentWorld === 'god'
+ ? "¡PURIFICASTE EL MODO DIOS SILICIO (NIVEL 50)!"
+ : currentWorld === 'hell'
+ ? "¡SUPERASTE EL INFIERNO OVERCLOCK (NIVEL 50)!"
+ : "¡LABORATORIO BASE PROTEGIDO (NIVEL 30)!";
+ $('finalScore').textContent = score.toLocaleString();
+ $('finalTrash').textContent = trashCollected;
+ $('finalLevel').textContent = `${level} / ${getMaxLevel()}`;
+ $('ecoQuote').textContent = `“${q[1]}”`;
+ $('ecoTip').textContent = q[2];
+ $('endScreen').classList.remove('hidden');
+ }
+
+ function gameOver() {
+ running = false;
+ if (document.exitPointerLock) document.exitPointerLock();
+ const q = hardwareQuotes[Math.floor(Math.random() * hardwareQuotes.length)];
+ $('endIcon').textContent = currentWorld === 'god' ? "" : currentWorld === 'hell' ? "" : q[0];
+ $('endTitle').textContent = currentWorld === 'god'
+ ? "¡La Singularidad Corrupta consumió el hardware!"
+ : currentWorld === 'hell'
+ ? "¡El Infierno Overclock fundió la placa base!"
+ : "¡Sobrecarga de E-Waste en la Placa Base!";
+ $('finalScore').textContent = score.toLocaleString();
+ $('finalTrash').textContent = trashCollected;
+ $('finalLevel').textContent = `${level} / ${getMaxLevel()}`;
+ $('ecoQuote').textContent = `“${q[1]}”`;
+ $('ecoTip').textContent = q[2];
+ $('endScreen').classList.remove('hidden');
+ }
+
+ window.addEventListener('keydown', e => {
+ const wasDown = !!keys[e.code];
+ keys[e.code] = true;
+
+ if (e.code === 'Digit1') selectWeapon(0);
+ if (e.code === 'Digit2') selectWeapon(1);
+ if (e.code === 'Digit3') selectWeapon(2);
+ if (e.code === 'Digit4') selectWeapon(3);
+ if (e.code === 'Digit5') selectWeapon(4);
+ if (e.code === 'Digit6') selectWeapon(5);
+ if (e.code === 'Digit7') selectWeapon(6);
+
+ if (!wasDown && e.code === 'KeyA' && running && !paused) {
+ aPressCount++;
+ if (aPressCount >= 3) {
+ aPressCount = 0;
+ activateCatMode();
+ }
+ }
+
+ if (!wasDown && e.code.startsWith('Key')) {
+ registerLetterStep(e.code);
+ }
+
+ if (e.code === 'Space') {
+ e.preventDefault();
+ if (!wasDown) registerActionStep('SPACE');
+ shoot();
+ }
+ if ((e.code === 'KeyW' || e.code === 'ArrowUp') && !wasDown) {
+ registerActionStep('FORWARD');
+ }
+ if ((e.code === 'KeyS' || e.code === 'ArrowDown') && !wasDown) {
+ registerActionStep('BACKWARD');
+ }
+
+ if (e.code === 'KeyP' && running) {
+ paused = !paused;
+ $('pauseScreen').classList.toggle('hidden', !paused);
+ if (!paused) {
+ lastTime = performance.now();
+ if (document.body.requestPointerLock) document.body.requestPointerLock();
+ }
+ }
+ });
+ window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+ window.addEventListener('mousemove', e => {
+ if (!running || paused) return;
+ if (document.pointerLockElement === document.body) {
+ yaw -= e.movementX * 0.003;
+ }
+ });
+
+ window.addEventListener('mousedown', e => {
+ if (!running || paused) return;
+ if (document.pointerLockElement !== document.body && document.body.requestPointerLock) {
+ document.body.requestPointerLock();
+ }
+ if (e.button === 0) shoot();
+ });
+
+ window.addEventListener('wheel', e => {
+ if (!running || paused) return;
+ const dir = e.deltaY > 0 ? 1 : -1;
+ for (let step = 1; step <= weapons.length; step++) {
+ const next = (currentWeapon + dir * step + weapons.length * 2) % weapons.length;
+ if (weapons[next].unlocked) {
+ selectWeapon(next);
+ break;
+ }
+ }
+ });
+
+ window.addEventListener('resize', () => {
+ camera.aspect = window.innerWidth / window.innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(window.innerWidth, window.innerHeight);
+ });
+
+ $('startBtn').onclick = () => startGame('normal');
+ $('startHellBtn').onclick = () => startGame('hell');
+ $('startGodBtn').onclick = () => startGame('god');
+ $('againBtn').onclick = () => startGame('normal');
+ $('endHellBtn').onclick = () => startGame('hell');
+ $('endGodBtn').onclick = () => startGame('god');
+ $('pauseHellBtn').onclick = () => activateWorld('hell');
+ $('pauseGodBtn').onclick = () => activateWorld('god');
+ $('resumeBtn').onclick = () => {
+ paused = false;
+ $('pauseScreen').classList.add('hidden');
+ lastTime = performance.now();
+ if (document.body.requestPointerLock) document.body.requestPointerLock();
+ };
+
+ let clock = 0;
+ let lastTime = performance.now();
+
+ function animate(now) {
+ requestAnimationFrame(animate);
+ const dt = Math.min(100, now - lastTime);
+ lastTime = now;
+
+ if (!running || paused) {
+ renderer.render(scene, camera);
+ return;
+ }
+
+ clock++;
+ if (fireCooldown > 0) fireCooldown--;
+ catAutoAttack(dt);
+
+ // Progresión de nivel
+ const maxLvl = getMaxLevel();
+ const ptsPerLevel = currentWorld === 'god' ? 600 : currentWorld === 'hell' ? 400 : 350;
+ const calculatedLevel = Math.min(maxLvl, 1 + Math.floor(score / ptsPerLevel));
+
+ if (calculatedLevel > level) {
+ const prevRespawn = getCurrentRespawnMs();
+ level = calculatedLevel;
+ const newRespawn = getCurrentRespawnMs();
+
+ if (currentWorld === 'god') {
+ showToast(` ¡NIVEL DIOS ${level}! ¡Saboteadores con ${getLittererMaxHp().toLocaleString()} HP!`);
+ } else if (currentWorld === 'hell') {
+ if (level === 21 || level === 31 || level === 41) {
+ showToast(` ¡NIVEL ${level}! ¡Saboteadores ${getLittererMaxHp().toLocaleString()} HP y Respawn ${newRespawn / 1000}s!`);
+ } else {
+ showToast(` ¡Subiste al Nivel ${level} del Infierno Overclock!`);
+ }
+ } else {
+ if (newRespawn !== prevRespawn) {
+ showToast(` ¡Nivel ${level}! ¡Alerta: Saboteadores reaparecen cada ${newRespawn / 1000}s!`);
+ } else {
+ showToast(` ¡Subiste al Nivel ${level}!`);
+ }
+ }
+
+ const maxLitterersNow = currentWorld === 'god'
+ ? Math.min(24, 12 + Math.floor(level / 4))
+ : currentWorld === 'hell'
+ ? Math.min(16, 6 + Math.floor(level / 4))
+ : Math.min(11, 3 + Math.floor(level / 3));
+ if (litterers.length < maxLitterersNow) spawnLitterer();
+
+ // Invocación de jefes por tramo
+ if (currentWorld === 'god' || currentWorld === 'hell') {
+ if (level >= 10 && level < 20 && !spawnedBossTiers.has(10)) spawnBossForTier(10);
+ else if (level >= 20 && level < 30 && !spawnedBossTiers.has(20)) spawnBossForTier(20);
+ else if (level >= 30 && level < 40 && !spawnedBossTiers.has(30)) spawnBossForTier(30);
+ else if (level >= 40 && level < 50 && !spawnedBossTiers.has(40)) spawnBossForTier(40);
+ else if (level >= 50 && !spawnedBossTiers.has(50)) spawnBossForTier(50);
+ } else {
+ if (level >= 10 && level < 20 && !spawnedBossTiers.has(10)) spawnBossForTier(10);
+ else if (level >= 20 && level < 30 && !spawnedBossTiers.has(20)) spawnBossForTier(20);
+ else if (level >= 30 && !spawnedBossTiers.has(30)) spawnBossForTier(30);
+ }
+
+ updateHUD();
+ }
+
+ // Generación progresiva de saboteadores
+ const maxLitterers = currentWorld === 'god'
+ ? Math.min(24, 12 + Math.floor(level / 4))
+ : currentWorld === 'hell'
+ ? Math.min(16, 6 + Math.floor(level / 4))
+ : Math.min(11, 3 + Math.floor(level / 3));
+ const spawnCheckInterval = currentWorld === 'god'
+ ? Math.max(60, 140 - level * 2)
+ : currentWorld === 'hell'
+ ? Math.max(130, 320 - level * 4)
+ : Math.max(220, 540 - level * 12);
+
+ littererTimer++;
+ if (littererTimer > spawnCheckInterval && litterers.length < maxLitterers) {
+ spawnLitterer();
+ littererTimer = 0;
+ }
+
+ ammoBoxTimer--;
+ if (ammoBoxTimer <= 0) {
+ spawnAmmoBox();
+ ammoBoxTimer = 240;
+ }
+
+ if (keys['KeyQ']) yaw += 0.045;
+ if (keys['KeyE']) yaw -= 0.045;
+
+ const moveSpeed = 0.34;
+ let forward = 0, right = 0;
+ if (keys['KeyW'] || keys['ArrowUp']) forward += 1;
+ if (keys['KeyS'] || keys['ArrowDown']) forward -= 1;
+ if (keys['KeyD'] || keys['ArrowRight']) right += 1;
+ if (keys['KeyA'] || keys['ArrowLeft']) right -= 1;
+
+ if (forward !== 0 || right !== 0) {
+ const len = Math.hypot(forward, right);
+ forward /= len;
+ right /= len;
+
+ const sin = Math.sin(yaw);
+ const cos = Math.cos(yaw);
+ const dx = (-sin * forward + cos * right) * moveSpeed;
+ const dz = (-cos * forward - sin * right) * moveSpeed;
+
+ playerGroup.position.x = Math.max(-MAP_LIMIT, Math.min(MAP_LIMIT, playerGroup.position.x + dx));
+ playerGroup.position.z = Math.max(-MAP_LIMIT, Math.min(MAP_LIMIT, playerGroup.position.z + dz));
+ playerGroup.position.y = Math.abs(Math.sin(clock * 0.25)) * 0.14;
+ } else {
+ playerGroup.position.y = 0;
+ }
+ playerGroup.rotation.y = yaw;
+
+ const camOffset = new THREE.Vector3(0.8, 3.6, 6.2).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+ camera.position.lerp(playerGroup.position.clone().add(camOffset), 0.2);
+ const lookTarget = playerGroup.position.clone().add(new THREE.Vector3(0, 1.8, 0)).add(
+ new THREE.Vector3(0, 0, -6).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw)
+ );
+ camera.lookAt(lookTarget);
+
+ // Actualizar Jefe activo
+ if (boss) {
+ boss.mesh.position.x += boss.vx;
+ boss.mesh.position.z += boss.vz;
+ boss.mesh.rotation.y = Math.atan2(playerGroup.position.x - boss.mesh.position.x, playerGroup.position.z - boss.mesh.position.z);
+ boss.mesh.position.y = Math.abs(Math.sin(clock * 0.1)) * 0.35;
+
+ if (Math.abs(boss.mesh.position.x) > MAP_LIMIT - 4) boss.vx *= -1;
+ if (Math.abs(boss.mesh.position.z) > MAP_LIMIT - 4) boss.vz *= -1;
+
+ boss.throwTimer--;
+ if (boss.throwTimer <= 0) {
+ const half = Math.floor(boss.burstCount / 2);
+ for (let b = -half; b <= half; b++) {
+ spawnTrash(boss.mesh.position.x + b * 2.0, boss.mesh.position.z + 2.2);
+ }
+ boss.throwTimer = boss.throwInterval;
+ }
+ }
+
+ // Actualizar saboteadores de hardware
+ for (let i = litterers.length - 1; i >= 0; i--) {
+ const l = litterers[i];
+
+ if (l.dead) {
+ l.respawnTimer -= dt;
+ if (l.respawnTimer <= 0) {
+ const newPos = getRandomSpawnPosition();
+ l.mesh.position.set(newPos.x, 0, newPos.z);
+ l.maxHp = getLittererMaxHp();
+ l.hp = l.maxHp;
+ updateLittererHPBar(l);
+ l.dead = false;
+ l.mesh.visible = true;
+ const respColor = currentWorld === 'god' ? 0xffd700 : currentWorld === 'hell' ? 0xff2a55 : 0x00e5ff;
+ spawnExplosion(l.mesh.position.clone().add(new THREE.Vector3(0, 1.2, 0)), respColor, 16, 1.3);
+ }
+ continue;
+ }
+
+ l.hpBg.lookAt(camera.position);
+ l.hpFill.lookAt(camera.position);
+
+ l.mesh.position.x += l.vx;
+ l.mesh.position.z += l.vz;
+ l.mesh.rotation.y = Math.atan2(-l.vx, -l.vz);
+ l.mesh.position.y = Math.abs(Math.sin(clock * 0.2 + i)) * 0.12;
+
+ if (Math.abs(l.mesh.position.x) > MAP_LIMIT - 2) l.vx *= -1;
+ if (Math.abs(l.mesh.position.z) > MAP_LIMIT - 2) l.vz *= -1;
+
+ l.changeDirTimer--;
+ if (l.changeDirTimer <= 0) {
+ const a = Math.random() * Math.PI * 2;
+ const baseSpd = currentWorld === 'god' ? 0.24 : currentWorld === 'hell' ? 0.085 : 0.045;
+ const spd = baseSpd + Math.min(level, 50) * (currentWorld === 'god' ? 0.005 : 0.003);
+ l.vx = Math.cos(a) * spd;
+ l.vz = Math.sin(a) * spd;
+ l.changeDirTimer = (currentWorld === 'god' ? 60 : 100) + Math.floor(Math.random() * 80);
+ }
+
+ l.throwTimer--;
+ if (l.throwTimer <= 0) {
+ spawnTrash(l.mesh.position.x, l.mesh.position.z);
+ if (currentWorld === 'god') {
+ spawnTrash(l.mesh.position.x + 1.4, l.mesh.position.z - 1.2);
+ if (Math.random() < 0.65) {
+ spawnTrash(l.mesh.position.x - 1.4, l.mesh.position.z + 1.2);
+ }
+ } else if (currentWorld === 'hell' && level >= 21 && Math.random() < 0.45) {
+ spawnTrash(l.mesh.position.x + 1.2, l.mesh.position.z + 1.2);
+ }
+ const baseThrow = currentWorld === 'god'
+ ? Math.max(36, 95 - level * 1.1)
+ : currentWorld === 'hell'
+ ? Math.max(68, 175 - level * 2.2)
+ : Math.max(115, 290 - level * 6);
+ l.throwTimer = baseThrow + Math.floor(Math.random() * (currentWorld === 'god' ? 35 : 65));
+ }
+ }
+
+ // Recoger e-waste caminando cerca
+ for (let i = trashItems.length - 1; i >= 0; i--) {
+ const t = trashItems[i];
+ t.mesh.rotation.y += 0.03;
+ if (t.mesh.position.distanceTo(playerGroup.position) < 2.2) {
+ spawnExplosion(t.mesh.position, 0x38f89e, 8);
+ scene.remove(t.mesh);
+ trashItems.splice(i, 1);
+ trashCollected++;
+ score += currentWorld === 'god' ? 120 : currentWorld === 'hell' ? 65 : 45;
+ updateHUD();
+ }
+ }
+
+ // Recoger cajas de energía/cargas
+ for (let i = ammoPickups.length - 1; i >= 0; i--) {
+ const a = ammoPickups[i];
+ a.mesh.children[0].rotation.y += 0.04;
+ a.mesh.children[0].position.y = Math.sin(clock * 0.08 + i) * 0.2;
+
+ if (a.mesh.position.distanceTo(playerGroup.position) < 2.3) {
+ const w = weapons[a.weaponIdx];
+ const added = a.weaponIdx === 1 ? 10 : a.weaponIdx === 2 ? 8 : 5;
+ w.ammo = Math.min(w.maxAmmo, w.ammo + added);
+ spawnExplosion(a.mesh.position, w.color, 14);
+ scene.remove(a.mesh);
+ ammoPickups.splice(i, 1);
+ updateWeaponsHUD();
+ showToast(`+${added} cargas para ${w.name}`);
+ }
+ }
+
+ // Proyectiles
+ for (let i = projectiles.length - 1; i >= 0; i--) {
+ const p = projectiles[i];
+ const w = weapons[p.weaponIdx];
+ p.mesh.position.x += p.vx;
+ p.mesh.position.y += p.vy;
+ p.mesh.position.z += p.vz;
+ if (w.explosive) p.vy -= 0.015;
+ p.life--;
+
+ let hit = false;
+ if (w.explosive && p.mesh.position.y <= 0.3) {
+ hit = true;
+ }
+
+ // Colisión con e-waste
+ for (let j = trashItems.length - 1; j >= 0; j--) {
+ const t = trashItems[j];
+ const dist = Math.hypot(p.mesh.position.x - t.mesh.position.x, p.mesh.position.z - t.mesh.position.z);
+ if (dist <= w.radius) {
+ spawnExplosion(t.mesh.position, w.color, 10);
+ scene.remove(t.mesh);
+ trashItems.splice(j, 1);
+ trashCollected++;
+ score += 55;
+ hit = true;
+ if (p.weaponIdx === 0) break;
+ }
+ }
+
+ // Colisión con saboteadores
+ if (!hit || w.explosive || p.weaponIdx === 1 || w.piercing) {
+ for (let k = 0; k < litterers.length; k++) {
+ const l = litterers[k];
+ if (l.dead || p.hitTargets.has(l)) continue;
+ const hitRadius = (w.explosive || p.weaponIdx === 1) ? w.radius : 1.5;
+ const dist = Math.hypot(p.mesh.position.x - l.mesh.position.x, p.mesh.position.z - l.mesh.position.z);
+ if (dist <= hitRadius) {
+ p.hitTargets.add(l);
+ damageLitterer(l, w.damage, w.color);
+ hit = true;
+ if (p.weaponIdx === 0) break;
+ }
+ }
+ }
+
+ // Colisión con Jefe activo
+ if (boss && !p.hitTargets.has(boss)) {
+ const bossHitRadius = (w.explosive || p.weaponIdx === 1) ? w.radius + 2.4 : 3.0;
+ const distBoss = Math.hypot(p.mesh.position.x - boss.mesh.position.x, p.mesh.position.z - boss.mesh.position.z);
+ if (distBoss <= bossHitRadius) {
+ p.hitTargets.add(boss);
+ damageBoss(w.damage, w.color);
+ hit = true;
+ }
+ }
+
+ if (hit) {
+ updateHUD();
+ if (w.explosive || p.weaponIdx === 1) {
+ spawnExplosion(p.mesh.position, w.color, 22, 1.8);
+ }
+ }
+
+ if ((hit && !w.piercing) || p.life <= 0 || Math.abs(p.mesh.position.x) > 50 || Math.abs(p.mesh.position.z) > 50) {
+ scene.remove(p.mesh);
+ projectiles.splice(i, 1);
+ }
+ }
+
+ // Ondas expansivas
+ for (let i = shockwaves.length - 1; i >= 0; i--) {
+ const sw = shockwaves[i];
+ sw.scale += sw.speed || 3.4;
+ sw.life--;
+ sw.mesh.scale.set(sw.scale, sw.scale, 1);
+ sw.mesh.material.opacity = Math.max(0, sw.life / 32);
+ if (sw.life <= 0) {
+ scene.remove(sw.mesh);
+ shockwaves.splice(i, 1);
+ }
+ }
+
+ // Vórtices cósmicos (Sexta arma)
+ for (let i = singularities.length - 1; i >= 0; i--) {
+ const sg = singularities[i];
+ sg.life--;
+ sg.halo1.rotation.z += 0.18;
+ sg.halo2.rotation.y += 0.22;
+ const s = Math.sin((sg.life / 36) * Math.PI) * 1.4;
+ sg.mesh.scale.setScalar(Math.max(0.01, s));
+ if (sg.life <= 0) {
+ scene.remove(sg.mesh);
+ singularities.splice(i, 1);
+ }
+ }
+
+ // Partículas
+ for (let i = particles.length - 1; i >= 0; i--) {
+ const pt = particles[i];
+ pt.mesh.position.x += pt.vx;
+ pt.mesh.position.y += pt.vy;
+ pt.mesh.position.z += pt.vz;
+ pt.vy -= 0.018;
+ pt.life--;
+ pt.mesh.scale.setScalar(Math.max(0.01, pt.life / 25));
+ if (pt.life <= 0) {
+ scene.remove(pt.mesh);
+ particles.splice(i, 1);
+ }
+ }
+
+ renderer.render(scene, camera);
+ }
+
+ requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>
